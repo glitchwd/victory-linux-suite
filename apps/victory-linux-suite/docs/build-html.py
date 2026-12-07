@@ -220,7 +220,7 @@ def page(title: str, subtitle: str, body: str, current: str) -> str:
         </svg>
         <span>glitchwd / victory-linux-suite</span>
       </a>
-      <span>GPL-3.0-only</span>
+      <span>Copyright &copy; 2026 glitchwd &middot; GPL-3.0-only</span>
     </footer>
   </div>
 </body>

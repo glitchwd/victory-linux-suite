@@ -114,3 +114,7 @@ Linux x86-64 · D3D12-capable Vulkan GPU · GE-Proton 11-16 or newer · your own
 
 - [Onboarding](docs/ONBOARDING.md) · [Setup](docs/SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Runtime compatibility notes](docs/AUDIT.md)
+
+## License
+
+Copyright © 2026 glitchwd. Licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`).

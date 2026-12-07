@@ -5,7 +5,7 @@ name: Docs (GitHub Pages)
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - 'apps/victory-linux-suite/docs/**'
       - '.github/workflows/pages.yml'
