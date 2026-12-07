@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIctory Linux Suite — Setup</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">VICTORY // LINUX</span>
+      <h1>glitchwd's VIctory Linux Suite</h1>
+      <p class="subtitle">System packages, prefix, runtime, prepare.</p>
+      <nav class="pills">
+        <a href="index.html">Overview</a>
+        <a href="onboarding.html">Onboarding</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a class="active" href="setup.html">Setup</a>
+        <a href="audit.html">Audit</a>
+      </nav>
+    </header>
+    <main>
+<h1>Setup from scratch</h1>
+<p>This guide covers a Linux machine with no Wine, no prefix and no ScarlettPort runtime. <code>victory-linux-suite</code> automates everything that can be downloaded and verified; system packages stay with your distro's package manager because they need <code>sudo</code>.</p>
+<h2>1. System packages</h2>
+<p>The TUI checks: <code>curl</code>, <code>tar</code>, <code>zstd</code>, <code>unzip</code>, <code>sha256sum</code>, Wine/Proton, a Vulkan ICD and <code>gamescope</code> (optional). <strong>Fedora is the primary target</strong> this launcher is developed and tested on; the other distros work the same through their package manager.</p>
+<h3>Fedora (primary target)</h3>
+<p>Enable <a href="https://rpmfusion.org/Configuration">RPM Fusion</a> first if you want the NVIDIA driver.</p>
+<pre><code>sudo dnf install curl tar zstd unzip coreutils wine vulkan-loader vulkan-tools
+# NVIDIA (RPM Fusion)
+sudo dnf install akmod-nvidia
+# AMD / Intel
+sudo dnf install mesa-vulkan-drivers
+# optional
+sudo dnf install gamescope</code></pre>
+<h3>Arch Linux / Manjaro</h3>
+<pre><code>sudo pacman -S --needed base-devel curl tar zstd unzip coreutils wine wine-mono wine-gecko \
+  vulkan-icd-loader vulkan-tools
+# NVIDIA
+sudo pacman -S --needed nvidia-utils
+# AMD
+sudo pacman -S --needed vulkan-radeon lib32-vulkan-radeon
+# optional
+sudo pacman -S --needed gamescope</code></pre>
+<h3>Debian / Ubuntu / Linux Mint / Pop!_OS</h3>
+<pre><code>sudo apt update
+sudo apt install curl tar zstd unzip coreutils wine64 wine32 \
+  libvulkan1 vulkan-tools
+# NVIDIA: use your distro&#x27;s proprietary driver
+sudo apt install nvidia-driver
+# AMD / Intel
+sudo apt install mesa-vulkan-drivers
+# optional
+sudo apt install gamescope</code></pre>
+<h3>openSUSE</h3>
+<pre><code>sudo zypper install curl tar zstd unzip coreutils wine vulkan-loader vulkan-tools
+# NVIDIA
+sudo zypper install nvidia-video-G06
+# AMD / Intel
+sudo zypper install Mesa-vulkan-drivers
+# optional
+sudo zypper install gamescope</code></pre>
+<p>Verify the Vulkan driver:</p>
+<pre><code>vulkaninfo --summary</code></pre>
+<p>Your GPU must appear. If only <code>llvmpipe</code> shows up, Wine will software-render and ScarlettPort will be unplayable.</p>
+<h2>2. GE-Proton recommended</h2>
+<p>ScarlettPort needs an up-to-date D3D12 → Vulkan translation. <code>victory-linux-suite</code> automatically uses the newest GE-Proton it finds in:</p>
+<pre><code>~/.local/share/Steam/compatibilitytools.d/
+~/.steam/root/compatibilitytools.d/</code></pre>
+<p>Install GE-Proton from the <a href="https://github.com/GloriousEggroll/proton-ge-custom/releases">GloriousEggroll/proton-ge-custom</a> releases, unpacking the archive into the <code>compatibilitytools.d</code> folder. System Wine also works, but it is the least tested path.</p>
+<p>To force a runtime:</p>
+<pre><code>victory-linux-suite --wine /path/to/GE-Proton/files/bin/wine
+# or
+VICTORY_LINUX_SUITE_WINE=/path/to/wine victory-linux-suite</code></pre>
+<h2>3. Wine prefix</h2>
+<p>Resolution order:</p>
+<ol>
+<li><code>--prefix</code> or <code>WINEPREFIX</code>, if set;</li>
+<li><code>~/.wine</code>, if an initialized prefix already exists;</li>
+<li>a dedicated prefix at <code>~/.local/share/victory-linux-suite/prefix</code>.</li>
+</ol>
+<p>The dedicated prefix is the recommended choice for a clean install: it does not touch your <code>~/.wine</code> and can be deleted without losing other Windows programs.</p>
+<p>If you want to create one explicitly:</p>
+<pre><code>export WINEPREFIX=&quot;$HOME/.local/share/victory-linux-suite/prefix&quot;
+WINEARCH=win64 wineboot -u</code></pre>
+<p><code>victory-linux-suite</code> runs <code>wineboot -u</code> for you from the <strong>Wine prefix</strong> check (<code>Enter</code>) or with <code>P</code>.</p>
+<h2>4. ScarlettPort (the runtime)</h2>
+<p>Download the <code>ScarlettPort-&lt;version&gt;-win64.zip</code> <strong>only</strong> from the official releases:</p>
+<p><a href="https://github.com/ZigZagBoi1/ScarlettPort/releases">https://github.com/ZigZagBoi1/ScarlettPort/releases</a></p>
+<p>Unpack it and verify the SHA-256 given in the release notes. It contains <code>ScarlettPort.exe</code> (the Windows launcher) and a <code>runtime/</code> folder with <code>ScarlettPort-Runtime.exe</code> (the World engine) and the D3D12 Agility SDK DLLs. <strong>On Linux you use <code>runtime/ScarlettPort-Runtime.exe</code></strong>: <code>ScarlettPort.exe</code> is the launcher and is not needed.</p>
+<p>Then, in the TUI:</p>
+<ul>
+<li><code>O</code> to select <code>ScarlettPort-Runtime.exe</code>;</li>
+<li>or <code>I</code> to type the path;</li>
+<li>or use <code>--runtime-dir</code> / <code>--runtime-exe</code>.</li>
+</ul>
+<p><code>victory-linux-suite</code> never downloads the runtime automatically: an unverified executable is a risk that must not be automated. If you point at <code>ScarlettPort.exe</code>, the TUI uses the <code>ScarlettPort-Runtime.exe</code> under <code>runtime/</code>.</p>
+<h2>5. Bring your own game</h2>
+<p><code>victory-linux-suite</code> ships no game files. Supply your own Xbox Series dump and point the TUI at it with <code>I</code>: either the folder that holds the dump or the title's main <code>.exe</code>. The <strong>Game build</strong> check reports the resolved path.</p>
+<h2>6. DLSS (optional)</h2>
+<p>NVIDIA's licence does not allow redistributing Streamline. Download <code>streamline-sdk-v2.14.16.zip</code> from:</p>
+<p><a href="https://github.com/NVIDIA-RTX/Streamline/releases">https://github.com/NVIDIA-RTX/Streamline/releases</a></p>
+<p>Unpack it and, in <code>I</code>, set <strong>Streamline dir</strong> to the folder that contains <code>sl.interposer.dll</code> (or its <code>bin/x64</code>). Alternatively put a <code>streamline</code> folder next to <code>ScarlettPort-Runtime.exe</code>: the TUI finds it by itself. With Streamline present you can enable DLSS (<code>K</code> → <code>D</code>) and Frame Generation (<code>K</code> → <code>F</code>, RTX 40+).</p>
+<h2>7. Automatic preparation</h2>
+<p>In the <strong>Environment</strong> tab press <code>P</code>. The order is:</p>
+<table><thead><tr>
+<th>Step</th>
+<th>What happens</th>
+</tr></thead><tbody>
+<tr>
+<td>Wine prefix</td>
+<td><code>wineboot -u</code> in the chosen prefix</td>
+</tr>
+<tr>
+<td>Windows 10 mode</td>
+<td><code>HKCU\Software\Wine\Version = win10</code></td>
+</tr>
+<tr>
+<td>Wine vkd3d libraries</td>
+<td>copies <code>libvkd3d-*.dll</code> from the selected runtime into <code>system32</code>/<code>syswow64</code></td>
+</tr>
+<tr>
+<td>VKD3D-Proton</td>
+<td>release <code>3.1</code>, archive SHA-256, <code>d3d12.dll</code>+<code>d3d12core.dll</code> next to <code>ScarlettPort-Runtime.exe</code></td>
+</tr>
+<tr>
+<td>DXVK DXGI (swapchain)</td>
+<td>copies DXVK's <code>dxgi.dll</code> from the selected build next to the runtime</td>
+</tr>
+<tr>
+<td>DXC compiler (helpers)</td>
+<td>copies a 64-bit <code>dxcompiler.dll</code> (+ <code>dxil.dll</code>) next to the runtime</td>
+</tr>
+<tr>
+<td>D3DCompiler 47</td>
+<td>copies <code>d3dcompiler_47.dll</code> from the runtime, if available</td>
+</tr>
+<tr>
+<td>Shaders &amp; pipelines</td>
+<td><code>ScarlettPort-Runtime.exe shaders &lt;dump&gt; --jobs N</code> + <code>ScarlettPort-Runtime.exe warm --jobs N</code>, with a stamp</td>
+</tr>
+</tbody></table>
+<p>The <strong>Shaders &amp; pipelines</strong> step needs the game to be set. It is slow (minutes) the first time for each runtime build and switch set; the stamp in <code>~/.local/state/victory-linux-suite/prepared.txt</code> avoids repeating it when nothing changes.</p>
+<h2>8. Launch</h2>
+<pre><code>victory-linux-suite
+# or
+victory-linux-suite --gamescope</code></pre>
+<p>The TUI:</p>
+<ul>
+<li>runs <code>ScarlettPort-Runtime.exe play &lt;game&gt; [--series-s] --res … --dlss … --fps …</code> with the right <code>WINEPREFIX</code>, <code>WINEDLLPATH</code> and <code>WINEDLLOVERRIDES</code>;</li>
+<li>passes the <code>K</code> settings as <code>play</code> options or <code>--set NAME=VALUE</code>;</li>
+<li>follows <code>ScarlettPort-Runtime.exe</code> and the title;</li>
+<li>reads the runtime stdout and the <code>SCARLETT_LOG_FILE</code> (<code>~/.local/state/victory-linux-suite/logs/layer.log</code>) and shows FPS, frame time, VRAM, RAM, GPU and preload progress.</li>
+</ul>
+<p>If you have not prepared the shaders, the first launch compiles pipelines while you play: objects and faces are missing for about a minute per new scene. Do not interrupt it.</p>
+<h2>9. Verification and diagnostics</h2>
+<pre><code>victory-linux-suite --check
+victory-linux-suite --prepare
+victory-linux-suite --run --duration 30</code></pre>
+<p><code>--check</code> exits with code 1 if a mandatory requirement fails. Useful in CI or for a bug report.</p>
+<h2>10. Reset</h2>
+<p>To start over from a clean configuration, use the built-in reset — the dry run first prints exactly what would be removed, and the deletion is limited to the suite's own configuration:</p>
+<pre><code>victory-linux-suite --reset-config          # dry run: list what would be removed
+victory-linux-suite --reset-config --yes    # delete the suite configuration only</code></pre>
+<p>The reset removes <code>config.json</code>, the saved setups in <code>profiles/</code> and a leftover agent progress file. Wine prefixes, the ScarlettPort runtime, game folders, logs, saves and the download cache are never deleted; the dry run lists them as <code>keep</code>.</p>
+<p>Only the dedicated prefix (manual):</p>
+<pre><code>rm -rf ~/.local/share/victory-linux-suite/prefix</code></pre>
+<p>Only the download cache (they will be re-downloaded and verified):</p>
+<pre><code>rm -rf ~/.cache/victory-linux-suite</code></pre>
+<p>Only the TUI state (controls, stamp, reports):</p>
+<pre><code>rm -rf ~/.local/state/victory-linux-suite</code></pre>
+<p>Only the TUI configuration (manual):</p>
+<pre><code>rm -f ~/.config/victory-linux-suite/config.json</code></pre>
+<p>Do not delete <code>~/.wine</code> if you use it for other Windows programs.</p>
+<h2>11. Uninstall</h2>
+<pre><code>cargo uninstall victory-linux-suite   # if installed with cargo install
+rm -rf ~/.config/victory-linux-suite ~/.local/state/victory-linux-suite ~/.local/share/victory-linux-suite
+rm -rf ~/.cache/victory-linux-suite</code></pre>
+<p>The Wine prefix and <code>ScarlettPort-Runtime.exe</code> stay where you put them: remove them only if you do not need them.</p>
+<h2>12. Deploy preflight</h2>
+<p>Before packaging or publishing the source — a release tarball, a repository push, a patch — audit what would actually ship:</p>
+<pre><code>victory-linux-suite --preflight             # scan the current folder
+victory-linux-suite --preflight path/to/tree</code></pre>
+<p>The scan covers every git-tracked file plus every untracked file that is not ignored — exactly what a blanket <code>git add</code> would include — and flags:</p>
+<table><thead><tr>
+<th>Severity</th>
+<th>What it reports</th>
+</tr></thead><tbody>
+<tr>
+<td><code>BLOCK</code></td>
+<td>credentials and secrets (<code>.env</code>, <code>.pem</code>, <code>.key</code>, <code>id_rsa</code>, <code><em>credential</em></code>, <code><em>password</em></code>, <code><em>secret</em></code>), Windows binaries and runtime payloads (<code><em>.exe</code>, <code></em>.dll</code>, <code><em>.msi</code>, <code>ScarlettPort-Runtime</em></code>), Wine-prefix data (<code>system.reg</code>, <code>drive_c/</code>), tracked logs, oversized content (&gt; 50 MiB)</td>
+</tr>
+<tr>
+<td><code>WARN</code></td>
+<td>untracked files of any kind, local configuration (<code>config.json</code>, <code><em>.local</code>), private logs, unreviewed screenshots, partial downloads (<code></em>.part</code>), large files (&gt; 10 MiB)</td>
+</tr>
+<tr>
+<td><code>INFO</code></td>
+<td>build artifacts on disk (<code>target/</code>, <code>dist/</code>) and their <code>.gitignore</code> coverage, pending deletions</td>
+</tr>
+</tbody></table>
+<p>Build outputs, <code>.git/</code> and <code>node_modules/</code> are excluded from the scan and only reported as reminders: they must never be packaged, but they are not part of the archive. The preflight <strong>never deletes anything</strong> — it exits non-zero while any <code>BLOCK</code> or <code>WARN</code> finding is present, and the fix is always yours to make (delete, ignore, or stage deliberately).</p>
+    </main>
+    <footer>
+      <a class="repo-link" href="https://github.com/glitchwd/victory-linux-suite" aria-label="GitHub repository: glitchwd / victory-linux-suite">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.9.87 2.37.66.07-.52.28-.87.51-1.07-1.81-.2-3.71-.91-3.71-4.04 0-.89.32-1.62.84-2.19-.08-.2-.36-1.01.08-2.1 0 0 .69-.22 2.26.84a7.8 7.8 0 0 1 4.12 0c1.57-1.06 2.26-.84 2.26-.84.44 1.09.16 1.9.08 2.1.52.57.84 1.29.84 2.19 0 3.14-1.91 3.84-3.73 4.04.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+        </svg>
+        <span>glitchwd / victory-linux-suite</span>
+      </a>
+      <span>GPL-3.0-only</span>
+    </footer>
+  </div>
+</body>
+</html>

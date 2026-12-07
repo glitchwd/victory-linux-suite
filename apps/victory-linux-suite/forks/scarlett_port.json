@@ -1,0 +1,29 @@
+{
+  "id": "scarlett_port",
+  "label": "ScarlettPort",
+  "summary": "ScarlettPort-Runtime.exe (play/shaders/warm CLI)",
+  "exe_names": [
+    "ScarlettPort-Runtime.exe",
+    "scarlett.exe",
+    "ScarlettPort.exe"
+  ],
+  "allow_modded_env": "SCARLETT_ALLOW_MODDED",
+  "allow_modded_opt_out": false,
+  "play_subcommand": "play",
+  "play_style": "scarlett_port",
+  "env_prefix": "SCARLETT_",
+  "supports_viper_mods": true,
+  "prepare_mode": "cli_shaders_and_warm",
+  "logs_location": "state_logs",
+  "log_pattern": "layer.log",
+  "runtime_dir_from_exe": false,
+  "search_paths": [
+    "Downloads/ScarlettPort/runtime/ScarlettPort-Runtime.exe",
+    "Downloads/scarlett/runtime/ScarlettPort-Runtime.exe",
+    "Downloads/scarlett/ScarlettPort-Runtime.exe",
+    "Games/ScarlettPort/runtime/ScarlettPort-Runtime.exe"
+  ],
+  "tested": true,
+  "install_hint": "Download the release zip from github.com/ZigZagBoi1/ScarlettPort/releases and unpack it; the runtime is runtime/ScarlettPort-Runtime.exe. ScarlettPort.exe (the Windows launcher) is not used on Linux. A development build's scarlett.exe also works.",
+  "fix_hint": "Unpack the ScarlettPort release and pick ScarlettPort-Runtime.exe with [O]."
+}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIctory Linux Suite — Troubleshooting</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">VICTORY // LINUX</span>
+      <h1>glitchwd's VIctory Linux Suite</h1>
+      <p class="subtitle">Symptom → cause → fix.</p>
+      <nav class="pills">
+        <a href="index.html">Overview</a>
+        <a href="onboarding.html">Onboarding</a>
+        <a class="active" href="troubleshooting.html">Troubleshooting</a>
+        <a href="setup.html">Setup</a>
+        <a href="audit.html">Audit</a>
+      </nav>
+    </header>
+    <main>
+<h1>Troubleshooting</h1>
+<p>First, always:</p>
+<pre><code>victory-linux-suite --check</code></pre>
+<p>The <strong>3 → Troubleshoot</strong> tab collects the failed checks and the log-driven rules. The <strong>2 → Environment</strong> tab runs the fixes. <code>Ctrl+P</code> in <strong>Monitor</strong> temporarily reveals redacted paths; <code>L</code> opens the layer log folder, <code>D</code> the ScarlettPort folder.</p>
+<p>The table is ordered the way the failures usually appear: memory first, then the D3D12 stack, then the runtime, then the picture.</p>
+<hr />
+<h2>Out of memory / crash at Frame 0 / <code>NV_ERR_NO_MEMORY</code></h2>
+<p>The title commits up to <strong>~48 GiB</strong> and the engine requires <strong>RAM + page file ≥ 52 GiB</strong>. When the host runs out, the NVIDIA driver logs <code>NVRM: ... Out of memory [NV_ERR_NO_MEMORY] ... NV01_MEMORY_SYSTEM</code> and the title closes at <strong>Frame 0</strong> with <code>BacktraceBreakpad</code> (the TUI shows <em>Layer exception</em>).</p>
+<p><strong>zram does not count</strong> — it is compressed RAM, not extra capacity. You need an <strong>on-disk swapfile (SSD)</strong>. The TUI checks this: <code>2</code> → <strong>RAM + page file</strong> must read <code>RAM + page file ≥ 52 GiB</code>; if it is yellow, <code>Enter</code> opens a terminal that creates a 40 GiB swapfile and enables it (it asks for <code>sudo</code> there). By hand:</p>
+<pre><code># /home on btrfs (btrfs-progs &gt;= 6.1):
+sudo btrfs filesystem mkswapfile --size 40g /home/swapfile
+sudo swapon /home/swapfile
+# elsewhere (ext4/xfs):
+sudo dd if=/dev/zero of=/home/swapfile bs=1M count=40960 status=progress
+sudo chmod 600 /home/swapfile &amp;&amp; sudo mkswap /home/swapfile &amp;&amp; sudo swapon /home/swapfile
+# make it permanent:
+echo &#x27;/home/swapfile none swap sw 0 0&#x27; | sudo tee -a /etc/fstab</code></pre>
+<p>Verify: <code>free -h</code> (the <code>Swap</code> line must exceed zram) and <code>swapon --show</code>. Close heavy browsers/apps, and in the TUI use <strong>Series S</strong> (<code>K</code> → Space) with a low VRAM budget (<code>K</code> → <code>V</code>).</p>
+<p>If the crash <strong>stays at Frame 0</strong> after adding swap, memory is no longer the cause: go to the next suspect (VKD3D-Proton), below.</p>
+<hr />
+<h2><code>Your wine binary was not upgraded correctly</code> / <code>wrong wineserver</code></h2>
+<p>A <code>wineserver</code> from a <em>different</em> Wine build is active for that <code>WINEPREFIX</code> (usually the system Wine still running, an old session, or a <code>wineserver</code> from the wrong <code>PATH</code>).</p>
+<ol>
+<li>Close old windows/TUIs.</li>
+<li><code>2</code> → <strong>Wine server</strong> → <code>Enter</code>: the TUI kills only the wrong-build <code>wineserver</code> processes bound to that prefix.</li>
+<li>Relaunch with <code>S</code>. The launcher sets <code>WINESERVER</code>, <code>WINELOADER</code> and prepends the selected runtime's directory to <code>PATH</code>.</li>
+</ol>
+<p>By hand, with the same prefix:</p>
+<pre><code>WINEPREFIX=&quot;$HOME/.wine&quot; wineserver -k</code></pre>
+<p>If it persists, check the processes:</p>
+<pre><code>pgrep -a wineserver
+pgrep -af scarlett-port</code></pre>
+<hr />
+<h2>The layer exits with <code>c0000135</code> / <code>import_dll ... libvkd3d</code></h2>
+<p><code>c0000135</code> is <code>STATUS_DLL_NOT_FOUND</code>. If the prefix was created by a different Wine build than the one selected (for example system Wine instead of GE-Proton), the <code>libvkd3d-*.dll</code> that GE-Proton's <code>wined3d.dll</code>/<code>dxgi.dll</code> load are missing.</p>
+<p>Fix: <code>2</code> → <strong>Wine vkd3d libraries</strong> → <code>Enter</code>, or <code>P</code>. The TUI copies the libraries from the selected runtime into <code>system32</code>/<code>syswow64</code>.</p>
+<hr />
+<h2>Frame rate collapses to 0.1–1 fps, window marked <em>"Is Not Responding"</em> — the wineserver view tree</h2>
+<p>Symptom: menus and setup screens run fast (tens/hundreds of fps), then when the heavy content arrives (intro, world streaming) the frame rate falls to <strong>0.1–1 fps</strong>, the window sits on a black frame and Wine marks it <em>"… Is Not Responding"</em>. In the log:</p>
+<pre><code>0.1 fps, 9258.0 ms/frame
+title views kept in the books alone (SCARLETT_SOFT_VIEWS) … 41584 such views now</code></pre>
+<p>The title keeps tens of thousands of 64 KiB views mapped and maps/unmaps about a thousand per second. Proton's <code>wineserver</code> keeps them in a <strong>list</strong> and walks all of it on every map/unmap while the client holds the memory lock, so every frame sinks. <strong>GE-Proton 11-15</strong> (29 Nov) is the first release that indexes them in a <strong>red-black tree</strong> (GE PR #1013, Wine bug 60868), but it also miscompiles dxbc-spirv shaders; <strong>11-16</strong> fixes that.</p>
+<p>Fix: <code>2</code> → <strong>Wine view-tree (wineserver)</strong> must read <strong>PASS</strong>; if it reads <strong>WARN</strong> you are on an older runtime. Install GE-Proton 11-16 or newer from <a href="https://github.com/GloriousEggroll/proton-ge-custom/releases">https://github.com/GloriousEggroll/proton-ge-custom/releases</a>, unpack it into <code>~/.local/share/Steam/compatibilitytools.d/</code> and select it in <code>I</code> → <strong>Wine / Proton</strong> (or clear the field so the TUI picks the newest GE-Proton). In the Linux forks this patch takes per-frame copies from 190–294 ms down to 22–25 ms and the world frame from seconds to tens of milliseconds.</p>
+<hr />
+<h2><code>d3d12.dll</code> missing, VKD3D not loaded, or <code>VK_ERROR_DEVICE_LOST</code></h2>
+<p>Fix:</p>
+<ol>
+<li><code>2</code> → <strong>VKD3D-Proton</strong> → <code>Enter</code>.</li>
+<li>Check these exist next to <code>ScarlettPort-Runtime.exe</code>:</li>
+</ol>
+<pre><code>ScarlettPort-Runtime.exe
+d3d12.dll
+d3d12core.dll</code></pre>
+<ol start="3">
+<li>Update the GPU driver.</li>
+<li>Verify the Vulkan ICD:</li>
+</ol>
+<pre><code>vulkaninfo --summary</code></pre>
+<p>ScarlettPort's <code>D3D12/</code> folder is for Microsoft's Windows runtime: under Wine the TUI forces <code>d3d12,d3d12core=n</code>, so the VKD3D-Proton next to the runtime wins. If the runtime still insists on the bundled one, rename the <code>D3D12</code> folder.</p>
+<hr />
+<h2>Crash at the swapchain — <code>0xc0000005</code> in <code>libvkd3d-1.dll</code></h2>
+<p>Symptom: after prepare the device is ready and a frame appears, then:</p>
+<pre><code>ScarlettPort: unhandled exception 0xc0000005 at libvkd3d-1.dll+0x3fbd0 (read 0xffffffffffffffff)
+  #0 libvkd3d-1.dll   #1 dxgi.dll   #2 dxgi.dll</code></pre>
+<p>This is <strong>Wine's swapchain</strong>: its built-in <code>dxgi.dll</code> builds the D3D12 swapchain through <code>libvkd3d-1</code>, which hits an access violation. It is not Wayland: it happens identically on Wayland, X11 and Gamescope.</p>
+<p><strong>The fix is DXVK's <code>dxgi.dll</code> in place of the built-in one</strong> (this is what VIctory's Linux port, <code>BrayanOfficiel/VIctory-linux</code>, does). Automatic: in <code>2</code> → <strong>DXVK DXGI (swapchain)</strong> press <code>Enter</code> (or let <code>P</code> do it). The TUI copies <code>dxgi.dll</code> from the selected build:</p>
+<pre><code>&lt;Proton&gt;/files/lib/wine/dxvk/x86_64-windows/dxgi.dll  -&gt;  &lt;runtime&gt;/dxgi.dll</code></pre>
+<p>and from then on <code>WINEDLLOVERRIDES</code> includes <code>dxgi=n</code>. With this done the title runs: measured here, thousands of drawn frames (up to <code>frame=4096</code>, 38 912 draws in the window), no exception.</p>
+<p>By hand:</p>
+<pre><code>cp &quot;&lt;Proton&gt;/files/lib/wine/dxvk/x86_64-windows/dxgi.dll&quot; ~/Downloads/ScarlettPort/runtime/dxgi.dll
+# and append  ;dxgi=n  to WINEDLLOVERRIDES (in extra_env or by hand)</code></pre>
+<p>Useful together:</p>
+<ul>
+<li><strong>vkd3d-proton master</strong> instead of 3.1 (CI build): without it the crash slips earlier, at "Game Init".</li>
+<li><code>VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains</code> (the read-past-4-GiB bug, #542).</li>
+<li>On NVIDIA do <strong>not</strong> set <code>VKD3D_CONFIG=no_descriptor_heap</code> (that is for AMD; on NVIDIA it makes every shader recompile).</li>
+</ul>
+<hr />
+<h2>Black screen (it runs but nothing shows) — <code>dxcompiler.dll</code> (DXC)</h2>
+<p>Symptom: high FPS (hundreds) and everything black, and in the log:</p>
+<pre><code>hlsl: compose (vs, vs_5_1): the system&#x27;s HLSL compiler refused it (… no root signature); trying DXC
+hlsl: compose (vs): DXC failed too (SCARLETT_DXC names dxcompiler.dll or its folder) error=Module not found. (0x8007007E)
+host: two-plane composer not made; showing base plane only</code></pre>
+<p>The runtime builds its <strong>two-plane composer</strong> and other helpers with <strong>DXC</strong>; Wine's HLSL compiler refuses them (no root signature) and without DXC the composer is never created → black image even though frames are drawn.</p>
+<p>Automatic fix: <code>2</code> → <strong>DXC compiler (helpers)</strong> → <code>Enter</code> (or <code>P</code>). The TUI finds a 64-bit <code>dxcompiler.dll</code> on the PC (preferring a real one over Edge's) and copies it, with <code>dxil.dll</code>, next to the runtime. By hand: copy <code>dxcompiler.dll</code> + <code>dxil.dll</code> next to <code>ScarlettPort-Runtime.exe</code>, or point <code>SCARLETT_DXC</code> at the folder that has them. <code>dxcompiler.dll</code> ships in the <strong>Vulkan SDK</strong>, in some game launchers, or in the microsoft/DirectXShaderCompiler releases.</p>
+<hr />
+<h2>GPU hang (<code>Xid 13/31/109</code>), frames that stop</h2>
+<p>ScarlettPort's Linux notes (<code>engine/docs/linux-proton.md</code>) report NVIDIA GPU hangs under Proton, mitigated like this:</p>
+<pre><code>export VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains   # Xid 13/109
+export VKD3D_CONFIG=no_descriptor_heap                    # Xid 31 in one cutscene</code></pre>
+<p>Pass them in the TUI environment (or with <code>--set</code> for the runtime switches) and retry. The AMD/Intel path is not tested.</p>
+<hr />
+<h2>Series S profile and shaders</h2>
+<p>If surfaces are missing (heads, textures) or the light is wrong, it is often not your build: the fork's notes attribute some compute shaders that never become pipelines to <code>vkd3d-proton</code> (Proton Experimental 3.2.0). Try <strong>vkd3d-proton master</strong> (<code>d3d12.dll</code>/ <code>d3d12core.dll</code> from its CI) next to the runtime, or Proton Experimental with <code>d3d12=n</code>.</p>
+<hr />
+<h2>Pipelines refused / <code>shader model 6.6</code> / <code>CreatePipelineState</code> failed</h2>
+<p>The translator emits shaders the driver or the VKD3D build will not accept.</p>
+<ol>
+<li>Update the GPU driver.</li>
+<li>Reinstall VKD3D-Proton (<code>2</code> → <strong>VKD3D-Proton</strong>).</li>
+<li>On AMD/Intel try the Series S profile (<code>K</code> → Console) and expect lower performance: the tested upstream path is NVIDIA RTX.</li>
+</ol>
+<hr />
+<h2><code>d3dcompiler_47.dll</code> missing</h2>
+<p>The layer loads <code>d3dcompiler_47.dll</code>. Fix: <code>2</code> → <strong>D3DCompiler 47</strong> → <code>Enter</code>. The TUI copies it from the selected Wine runtime. If it is absent, Wine uses its built-in (<code>d3dcompiler_47=n,b</code>) and the check stays a warning, not a blocker.</p>
+<hr />
+<h2>DLSS not available / Streamline</h2>
+<p>NVIDIA does not allow redistributing Streamline. Download <code>streamline-sdk-v2.14.16.zip</code> from <a href="https://github.com/NVIDIA-RTX/Streamline/releases">https://github.com/NVIDIA-RTX/Streamline/releases</a>, unpack it, and set <strong>Streamline dir</strong> in <code>I</code> to the folder with <code>sl.interposer.dll</code> (or its <code>bin/x64</code>). A <code>streamline</code> folder next to <code>ScarlettPort-Runtime.exe</code> is found automatically. Then enable DLSS with <code>K</code> → <code>D</code>.</p>
+<p>Frame Generation is less certain under Proton (hardware scheduling/fullscreen): it is experimental. On <strong>RTX 20/30</strong> native DLSS Frame Generation is not supported by NVIDIA — use <strong>FSR 3</strong> frame generation (it needs DLSS upscaling on; the runtime fetches AMD's FidelityFX DLLs itself). On RTX 40/50 native DLSS Frame Generation is available.</p>
+<hr />
+<h2>Runs on the wrong GPU (hybrid laptop, Intel + NVIDIA/AMD)</h2>
+<p>Symptom in the runtime log: <code>adapter=Mesa Intel(R) UHD Graphics …</code>. Wine enumerates the integrated GPU first and the runtime picks "the monitor's card". Force the dedicated one in <code>K</code> → <strong>GPU (adapter)</strong> (<code>A</code>), or set <code>SCARLETT_ADAPTER</code> (<code>NVIDIA</code> / <code>AMD</code> / part of the name, or the index that appears in the startup log). Alternatively export it in the environment before starting the TUI:</p>
+<pre><code>export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.x86_64.json   # force the NVIDIA Vulkan</code></pre>
+<p>Note: <code>VK_ICD_FILENAMES</code> is ignored <em>inside</em> Wine; the launcher sets <code>__VK_LAYER_NV_optimus</code> for that case.</p>
+<hr />
+<h2>No ScarlettPort process detected</h2>
+<p>The TUI looks for processes with comm <code>ScarlettPort-Runtime.exe</code> (and the title's name) and compares the cmdline with the configured path.</p>
+<ol>
+<li>Check that <code>ScarlettPort-Runtime.exe</code> is the one chosen in <code>I</code>/<code>O</code>.</li>
+<li>Open <code>L</code> and read the logs.</li>
+<li>If it runs in another prefix, set the right one with <code>I</code> or <code>--prefix</code>.</li>
+<li>If you started it outside the TUI, <code>S</code> can attach to the already-open process.</li>
+</ol>
+<hr />
+<h2>The layer starts but the game does not</h2>
+<ol>
+<li>Check that your dump's main executable is in the folder chosen with <code>I</code>.</li>
+<li>The TUI shows <strong>Game build</strong> with the resolved path.</li>
+<li>Check the logs for shader, DLL or memory errors.</li>
+</ol>
+<hr />
+<h2>The first launch looks stuck</h2>
+<p>The layer translates shaders and compiles pipelines. It can take a long time. Watch <strong>Monitor</strong>: the <code>Preload // ...</code> line shows progress. Do not kill the process. Prepare first with <code>P</code> (or <code>victory-linux-suite --prepare</code>) so the game starts immediately.</p>
+<hr />
+<h2>Gamescope</h2>
+<p>If Gamescope is enabled but not installed:</p>
+<pre><code># Fedora
+sudo dnf install gamescope
+# Arch
+sudo pacman -S gamescope
+# Debian / Ubuntu
+sudo apt install gamescope</code></pre>
+<p>Or turn it off with <code>G</code>. Gamescope is optional: it gives a dedicated compositor and FSR, it is not needed to run ScarlettPort.</p>
+<hr />
+<h2>Wrong or corrupt prefix</h2>
+<p>Check:</p>
+<pre><code>ls &quot;$WINEPREFIX/drive_c/windows&quot;
+test -f &quot;$WINEPREFIX/system.reg&quot; &amp;&amp; echo ok</code></pre>
+<p>If the prefix is 32-bit or incomplete, recreate it. Use a dedicated prefix so you do not destroy other Windows programs:</p>
+<pre><code>export WINEPREFIX=&quot;$HOME/.local/share/victory-linux-suite/prefix&quot;
+rm -rf &quot;$WINEPREFIX&quot;
+WINEARCH=win64 wineboot -u
+victory-linux-suite --prepare</code></pre>
+<p>Then reselect <code>ScarlettPort-Runtime.exe</code>.</p>
+<hr />
+<h2>Download or hash errors</h2>
+<p>Downloads land in <code>~/.cache/victory-linux-suite/</code>. If a file is corrupt, the TUI rejects the hash and installs nothing.</p>
+<pre><code>rm -rf ~/.cache/victory-linux-suite/vkd3d</code></pre>
+<p>Retry <code>P</code>. You need <code>curl</code>, <code>tar</code>, <code>zstd</code>, <code>unzip</code> and <code>sha256sum</code>.</p>
+<hr />
+<h2>Local agent troubleshooting session</h2>
+<p>A local agent (Claude Code, Codex, a shell script) can troubleshoot alongside the TUI. The workflow, encoded in the README handoff prompt:</p>
+<ol>
+<li>Read the onboarding and this guide.</li>
+<li>Run <code>victory-linux-suite --check</code> and read the audit output — that is the agent's view of the state; it never parses the TUI screen.</li>
+<li>Propose fixes one at a time, and never run <code>--prepare</code>, install packages or launch the game without the user's explicit approval for that exact step.</li>
+<li>While the suite is open, post progress (below) and remove the file when done.</li>
+</ol>
+<p>Progress appears in two places: on the <strong>notice line</strong> at the bottom of the TUI (white text, next to the normal warning) and in the <strong><code>AGENT SESSION</code></strong> panel on the Troubleshoot tab, which shows the phase, the action in progress, the outcome and the next step.</p>
+<p>The channel is deliberately tight:</p>
+<ul>
+<li>Progress is a JSON file at <code>$XDG_RUNTIME_DIR/victory-linux-suite/agent-progress.json</code> (or <code>~/.cache/victory-linux-suite/agent-progress.json</code>), written atomically with mode <code>0600</code> inside a <code>0700</code> directory.</li>
+<li>Only allowlisted codes are accepted — <code>phase</code>: <code>audit</code>, <code>configure</code>, <code>prepare</code>, <code>launch</code>; <code>doing</code>: <code>read_docs</code>, <code>check</code>, <code>set_game</code>, <code>set_runtime</code>, <code>prepare</code>, <code>launch</code>, <code>review</code>; <code>result</code>: <code>ready</code>, <code>warning</code>, <code>blocked</code>, <code>done</code>; <code>next</code>: <code>ask_game</code>, <code>rerun_check</code>, <code>prepare</code>, <code>report</code>. Every code maps to a fixed label.</li>
+<li>Everything else is dropped before it can reach the screen: free text, paths, user names, log lines and game data cannot be displayed, even by accident.</li>
+<li>A symlink, a file over 4 KiB, a world-readable directory or an update older than two minutes is ignored — a dead agent cannot leave a stale status behind, and the suite never shows raw logs or paths from the channel.</li>
+</ul>
+<p>There is no MCP server and no remote interface: the agent reads state through <code>--check</code> and writes progress through the file. That keeps the surface local-only and auditable.</p>
+<hr />
+<h2>How to file a bug report</h2>
+<pre><code>victory-linux-suite --check &gt; scarlett-check.txt 2&gt;&amp;1
+victory-linux-suite --run --duration 60 &gt; scarlett-run.txt 2&gt;&amp;1</code></pre>
+<p>Attach:</p>
+<ul>
+<li><code>scarlett-check.txt</code> and <code>scarlett-run.txt</code>;</li>
+<li>the runtime log (<code>~/.local/state/victory-linux-suite/logs/layer.log</code>, or <code>SCARLETT_LOG_FILE</code>);</li>
+<li>GPU, driver, Wine/Proton version, distro and kernel;</li>
+<li>ScarlettPort version and the SHA-256 of <code>ScarlettPort-Runtime.exe</code>.</li>
+</ul>
+<p>Do not share personal paths or screenshots with sensitive data: the TUI logs redact paths, but the runtime stdout may still contain them.</p>
+    </main>
+    <footer>
+      <a class="repo-link" href="https://github.com/glitchwd/victory-linux-suite" aria-label="GitHub repository: glitchwd / victory-linux-suite">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.9.87 2.37.66.07-.52.28-.87.51-1.07-1.81-.2-3.71-.91-3.71-4.04 0-.89.32-1.62.84-2.19-.08-.2-.36-1.01.08-2.1 0 0 .69-.22 2.26.84a7.8 7.8 0 0 1 4.12 0c1.57-1.06 2.26-.84 2.26-.84.44 1.09.16 1.9.08 2.1.52.57.84 1.29.84 2.19 0 3.14-1.91 3.84-3.73 4.04.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+        </svg>
+        <span>glitchwd / victory-linux-suite</span>
+      </a>
+      <span>GPL-3.0-only</span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Rust
+/target/
+**/target/
+
+# Release staging
+/dist/
+**/dist/
+
+# Editor / OS
+.DS_Store
+*.swp

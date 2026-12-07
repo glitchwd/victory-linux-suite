@@ -1,0 +1,71 @@
+name: Release
+
+# Publishes the pre-compiled Rust binary so users do not need a toolchain.
+# Push a tag like v0.2.0 (or run the workflow by hand) to build and publish:
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# The archive contains the static-ish glibc build for Linux x86-64, the README and
+# the LICENSE, plus a SHA256SUMS file that is verified after upload.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/victory-linux-suite
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component clippy
+      - name: Test and build
+        run: |
+          cargo +stable clippy --locked --all-targets -- -D warnings
+          cargo +stable test --locked
+          RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=." cargo +stable build --release --locked
+      - name: Assemble archive
+        run: |
+          mkdir -p ../../dist/package
+          cp target/release/victory-linux-suite ../../dist/package/
+          version=$(../../dist/package/victory-linux-suite --version)
+          echo "RELEASE_VERSION=v${version##* }" >> "$GITHUB_ENV"
+          cp README.md LICENSE ../../dist/package/
+          tar -czf ../../dist/victory-linux-suite-linux-amd64.tar.gz -C ../../dist/package \
+            victory-linux-suite README.md LICENSE
+          (cd ../../dist && sha256sum victory-linux-suite-linux-amd64.tar.gz > SHA256SUMS)
+          cat ../../dist/SHA256SUMS
+      - name: Publish and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_status=$(gh release view "$RELEASE_VERSION" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [[ "$release_status" == true ]]; then
+            gh release upload "$RELEASE_VERSION" \
+              ../../dist/victory-linux-suite-linux-amd64.tar.gz ../../dist/SHA256SUMS --clobber
+            gh release edit "$RELEASE_VERSION" --draft=false
+          elif [[ "$release_status" != false ]]; then
+            gh release create "$RELEASE_VERSION" \
+              ../../dist/victory-linux-suite-linux-amd64.tar.gz ../../dist/SHA256SUMS \
+              --target "$GITHUB_SHA" \
+              --title "victory-linux-suite $RELEASE_VERSION" \
+              --notes "Linux x86-64 TUI launch console for VIctory (Darner & ScarlettPort). Pre-compiled binary — no Rust toolchain needed. Verify with SHA256SUMS."
+          fi
+          test "$(gh release view "$RELEASE_VERSION" --json isDraft --jq .isDraft)" = false
+          mkdir -p ../../dist/verify
+          gh release download "$RELEASE_VERSION" --dir ../../dist/verify \
+            --pattern victory-linux-suite-linux-amd64.tar.gz --pattern SHA256SUMS
+          (cd ../../dist/verify && sha256sum --check SHA256SUMS)

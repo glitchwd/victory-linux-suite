@@ -1,0 +1,27 @@
+{
+  "id": "darner",
+  "label": "Darner",
+  "summary": "darner.exe (in-game F1 config + DARNER_ALLOW_MODDED)",
+  "exe_names": [
+    "darner.exe"
+  ],
+  "allow_modded_env": "DARNER_ALLOW_MODDED",
+  "allow_modded_opt_out": false,
+  "play_subcommand": "play",
+  "play_style": "darner",
+  "env_prefix": "DARNER_",
+  "supports_viper_mods": true,
+  "prepare_mode": "in_game_f1_preload",
+  "logs_location": "appdata_local:darner/logs",
+  "log_pattern": "darner-play-*.log",
+  "runtime_dir_from_exe": true,
+  "search_paths": [
+    "Games/GTA6-Xbox/darner.exe",
+    "Games/darner/darner.exe",
+    "Downloads/darner/darner.exe",
+    "darner.exe"
+  ],
+  "tested": true,
+  "install_hint": "Put darner.exe beside game_scarlett_master.exe (build v1.0.2.1); see darner.app/install/. Pick darner.exe with [F] → [O] or [O].",
+  "fix_hint": "Place darner.exe next to game_scarlett_master.exe and pick it with [F] or [O]."
+}

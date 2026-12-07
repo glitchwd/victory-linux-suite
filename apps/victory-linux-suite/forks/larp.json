@@ -1,0 +1,29 @@
+{
+  "id": "larp",
+  "label": "LARP",
+  "summary": "larp.exe (run --execute + F10 menu + LARP_* env)",
+  "exe_names": [
+    "larp.exe"
+  ],
+  "allow_modded_env": "LARP_NO_MODS",
+  "allow_modded_opt_out": true,
+  "play_subcommand": "run",
+  "play_style": "larp",
+  "env_prefix": "LARP_",
+  "supports_viper_mods": true,
+  "prepare_mode": "env_preload_run",
+  "logs_location": "appdata_local:larp/logs",
+  "log_pattern": "play.log",
+  "runtime_dir_from_exe": true,
+  "search_paths": [
+    "Games/Larp/bin/larp.exe",
+    "Games/larp/bin/larp.exe",
+    "Downloads/Larp/bin/larp.exe",
+    "Downloads/larp/bin/larp.exe",
+    "Games/GTA6-Xbox/larp.exe",
+    "larp.exe"
+  ],
+  "tested": false,
+  "install_hint": "Download the FULL release zip from github.com/larpcity/larp/releases and unpack it; the runtime is Larp/bin/larp.exe (beside shader-replace/, dlss/, fsr/). Pick larp.exe with [F] → [O] or [O].",
+  "fix_hint": "Unpack the LARP release and pick Larp/bin/larp.exe with [F] or [O]."
+}

@@ -1,0 +1,17 @@
+[package]
+name = "victory-linux-suite"
+version = "0.2.1"
+license = "GPL-3.0-only"
+edition = "2021"
+description = "Linux TUI to prepare, configure, launch, monitor, and troubleshoot VIctory (ScarlettPort, Darner & LARP) under Wine/Proton"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+crossterm = "0.28"
+libc = "0.2"
+signal-hook = "0.3"
+ratatui = "0.29"
+regex = "1.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

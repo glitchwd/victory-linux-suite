@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIctory Linux Suite — VIctory on Linux</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">VICTORY // LINUX</span>
+      <h1>glitchwd's VIctory Linux Suite</h1>
+      <p class="subtitle">
+        Prepare, configure, launch and monitor
+        <strong>VIctory</strong> (Darner &amp; <a href="https://github.com/ZigZagBoi1/ScarlettPort">ScarlettPort</a>)
+        on Linux with Wine, Proton and Gamescope. Bring your own game and runtime.
+      </p>
+      <nav class="pills">
+        <a class="active" href="index.html">Overview</a>
+        <a href="onboarding.html">Onboarding</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="setup.html">Setup</a>
+        <a href="audit.html">Audit</a>
+      </nav>
+    </header>
+
+    <main>
+      <img class="demo" src="assets/victory-linux-suite-tui.gif" alt="VIctory Linux Suite running in the terminal" />
+
+      <h2>Agent debug session</h2>
+      <section class="agent-session" aria-label="Example agent debug session">
+        <div class="agent-session__head">
+          <span>AGENT // ENVIRONMENT CHECK</span>
+          <span class="agent-session__state">RUNNING</span>
+        </div>
+        <p class="agent-session__now"><span>NOW</span> Reviewing the Wine/Proton setup and game path.</p>
+        <ol class="agent-session__trace">
+          <li><span>OK</span><span>Environment audit: 22 pass · 1 warning · 0 failures.</span></li>
+          <li><span>OK</span><span>Wine/Proton and ScarlettPort runtime detected.</span></li>
+          <li class="is-current"><span>WARN</span><span>No game folder is selected yet.</span></li>
+          <li><span>NEXT</span><span>Ask for the game path, save it, and rerun the audit.</span></li>
+        </ol>
+        <p class="agent-session__note">Example session · live progress shows on the notice line and the Troubleshoot tab, from allowlisted status codes only.</p>
+      </section>
+
+      <h2>What it does</h2>
+      <ul>
+        <li><strong>Environment from zero</strong> — checks and prepares Wine/Proton, the prefix,
+          VKD3D-Proton, the runtime's <code>libvkd3d-*</code>, <code>d3dcompiler_47.dll</code>,
+          the Vulkan driver and system tools.</li>
+        <li><strong>Automatic, verified fixes</strong> — downloads only from upstream URLs and
+          checks SHA-256 where published. No bash scripts to remember.</li>
+        <li><strong>Supervised launch</strong> — runs
+          <code>ScarlettPort-Runtime.exe play &lt;game&gt; …</code> and follows the runtime and
+          the title in real time.</li>
+        <li><strong>Shader prepare</strong> — runs <code>shaders</code> + <code>warm</code> once
+          (with a stamp) so the first launch does not compile pipelines while you play.</li>
+        <li><strong>Telemetry</strong> — RAM, swap, GPU, temperature, VRAM, FPS, frame time,
+          drops and preload progress, parsed from the runtime log.</li>
+        <li><strong>Troubleshooting</strong> — log rules (missing DLLs, <code>c0000135</code>,
+          VKD3D, device lost, rejected pipelines, Streamline, OOM, crashes) with a fix hint and a
+          dedicated tab.</li>
+        <li><strong>Theme &amp; logo FX (<code>T</code>)</strong> — four colour palettes, three
+          animations and three speeds for the banner logo; the choice is saved in the config
+          file.</li>
+        <li><strong>Privacy</strong> — paths in logs are redacted; <code>Ctrl+P</code> reveals
+          them temporarily. Config is written with <code>0600</code>/<code>0700</code>.</li>
+      </ul>
+
+      <h2>Quick start</h2>
+      <pre><code># pre-compiled binary from the latest release
+tar -xzf victory-linux-suite-linux-amd64.tar.gz
+./victory-linux-suite
+
+# or from source
+cd apps/victory-linux-suite
+cargo build --release --locked
+./target/release/victory-linux-suite</code></pre>
+
+      <h2>Documentation</h2>
+      <div class="grid">
+        <a class="card" href="onboarding.html">
+          <div class="card-title">Onboarding</div>
+          <p>From a blank Linux machine to playing: requirements, GE-Proton, prefix, runtime, DLSS, prepare, launch — and the fixes that got us here.</p>
+        </a>
+        <a class="card" href="troubleshooting.html">
+          <div class="card-title">Troubleshooting</div>
+          <p>Symptom → cause → fix: Frame 0 OOM, the DXVK <code>dxgi</code> swapchain crash, DXC black screen, the wineserver view tree, GPU adapter, VKD3D-Proton.</p>
+        </a>
+        <a class="card" href="setup.html">
+          <div class="card-title">Setup</div>
+          <p>System packages per distro, Wine prefix, the ScarlettPort runtime, DLSS, the automatic prepare and the CLI.</p>
+        </a>
+        <a class="card" href="audit.html">
+          <div class="card-title">Audit</div>
+          <p>Runtime command line, environment, compatibility criteria and integration notes.</p>
+        </a>
+      </div>
+
+      <h2>Keybindings</h2>
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1 / 2 / 3</code></td><td>Monitor · Environment · Troubleshoot</td></tr>
+          <tr><td><code>S</code></td><td>Start layer or stop the session</td></tr>
+          <tr><td><code>P</code></td><td>Prepare everything automatable</td></tr>
+          <tr><td><code>K</code></td><td>Layer settings (console, DLSS, frame gen, fps, VRAM)</td></tr>
+          <tr><td><code>B</code></td><td>Loadout: saved setups</td></tr>
+          <tr><td><code>Enter</code></td><td>Run the selected fix / open the linked check</td></tr>
+          <tr><td><code>I / O</code></td><td>Edit paths / select <code>darner.exe</code> or <code>ScarlettPort-Runtime.exe</code></td></tr>
+          <tr><td><code>G</code></td><td>Gamescope and display</td></tr>
+          <tr><td><code>Ctrl+P</code></td><td>Reveal redacted paths</td></tr>
+          <tr><td><code>Ctrl+K</code></td><td>Panic button: kill the process group</td></tr>
+          <tr><td><code>Q / Ctrl+C</code></td><td>Quit and stop the session</td></tr>
+        </tbody>
+      </table>
+    </main>
+
+    <footer>
+      <a class="repo-link" href="https://github.com/glitchwd/victory-linux-suite" aria-label="GitHub repository: glitchwd / victory-linux-suite">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.9.87 2.37.66.07-.52.28-.87.51-1.07-1.81-.2-3.71-.91-3.71-4.04 0-.89.32-1.62.84-2.19-.08-.2-.36-1.01.08-2.1 0 0 .69-.22 2.26.84a7.8 7.8 0 0 1 4.12 0c1.57-1.06 2.26-.84 2.26-.84.44 1.09.16 1.9.08 2.1.52.57.84 1.29.84 2.19 0 3.14-1.91 3.84-3.73 4.04.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+        </svg>
+        <span>glitchwd / victory-linux-suite</span>
+      </a>
+      <span>GPL-3.0-only</span>
+    </footer>
+  </div>
+</body>
+</html>
