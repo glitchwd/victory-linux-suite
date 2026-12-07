@@ -2597,7 +2597,10 @@ fn draw_help_modal(f: &mut Frame, area: Rect) {
         key_line("F", "Select active fork (Darner / ScarlettPort / Larp)"),
         key_line("B", "Loadout (save / load full presets)"),
         key_line("T", "Theme & logo FX (palette, animation, speed)"),
-        key_line("O / I / G", "Pick fork .exe / paths (game, Wine, prefix) / gamescope"),
+        key_line(
+            "O / I / G",
+            "Pick fork .exe / paths (game, Wine, prefix) / gamescope",
+        ),
         Line::from(""),
         Line::from(Span::styled(
             " GENERAL",
