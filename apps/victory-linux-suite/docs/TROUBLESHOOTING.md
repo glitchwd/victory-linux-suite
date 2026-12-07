@@ -8,7 +8,7 @@ victory-linux-suite --check
 
 The **3 → Troubleshoot** tab collects the failed checks and the log-driven rules. The
 **2 → Environment** tab runs the fixes. `Ctrl+P` in **Monitor** temporarily reveals
-redacted paths; `L` opens the layer log folder, `D` the ScarlettPort folder.
+redacted paths; `L` opens the layer log folder, `D` the runtime folder.
 
 The table is ordered the way the failures usually appear: memory first, then the D3D12
 stack, then the runtime, then the picture.

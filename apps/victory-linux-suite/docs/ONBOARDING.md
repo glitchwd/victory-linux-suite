@@ -1,12 +1,13 @@
 # Onboarding — from a blank Linux machine to playing
 
 This is the guided path. It walks a machine that has **no Wine, no prefix, no
-ScarlettPort runtime** all the way to a running title, and it explains *why* each step
-exists so the same mistakes do not come back. For the reference details see
-[SETUP.md](SETUP.md); when something goes wrong see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+compatibility-layer runtime (Darner, ScarlettPort, or LARP)** all the way to a running
+title, and it explains *why* each step exists so the same mistakes do not come back. For
+the reference details see [SETUP.md](SETUP.md); when something goes wrong see
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 > `victory-linux-suite` ships **no** game files and **no** runtime. You provide your own
-> Xbox Series dump and the official ScarlettPort runtime. The TUI automates the rest:
+> Xbox Series dump and a supported compatibility-layer runtime. The TUI automates the rest:
 > dependencies, verified downloads, prefix setup, and process supervision.
 
 ---
@@ -21,7 +22,7 @@ exists so the same mistakes do not come back. For the reference details see
 | GPU | D3D12-class GPU with working Vulkan and mesh shaders. Tested path: **NVIDIA RTX**; AMD/Intel run the Series S profile |
 | Disk | SSD, several GiB free (shader cache + swapfile) |
 | Runtime | **GE-Proton 11-16 or newer** (see step 3) |
-| You bring | Your own Xbox Series game dump and the ScarlettPort runtime (step 6) |
+| You bring | Your own Xbox Series game dump and a compatibility-layer runtime (step 5) |
 
 Check the CPU flag:
 

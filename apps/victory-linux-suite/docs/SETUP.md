@@ -1,6 +1,6 @@
 # Setup from scratch
 
-This guide covers a Linux machine with no Wine, no prefix and no ScarlettPort runtime.
+This guide covers a Linux machine with no Wine, no prefix and no compatibility-layer runtime (Darner, ScarlettPort, or LARP).
 `victory-linux-suite` automates everything that can be downloaded and verified; system packages
 stay with your distro's package manager because they need `sudo`.
 

@@ -51,9 +51,9 @@
           the Vulkan driver and system tools.</li>
         <li><strong>Automatic, verified fixes</strong> — downloads only from upstream URLs and
           checks SHA-256 where published. No bash scripts to remember.</li>
-        <li><strong>Supervised launch</strong> — runs
-          <code>ScarlettPort-Runtime.exe play &lt;game&gt; …</code> and follows the runtime and
-          the title in real time.</li>
+        <li><strong>Supervised launch</strong> — runs the active fork
+          (<code>darner.exe</code>, <code>ScarlettPort-Runtime.exe</code> or
+          <code>larp.exe</code>) and follows the runtime and the title in real time.</li>
         <li><strong>Shader prepare</strong> — runs <code>shaders</code> + <code>warm</code> once
           (with a stamp) so the first launch does not compile pipelines while you play.</li>
         <li><strong>Telemetry</strong> — RAM, swap, GPU, temperature, VRAM, FPS, frame time,
@@ -90,7 +90,7 @@ cargo build --release --locked
         </a>
         <a class="card" href="setup.html">
           <div class="card-title">Setup</div>
-          <p>System packages per distro, Wine prefix, the ScarlettPort runtime, DLSS, the automatic prepare and the CLI.</p>
+          <p>System packages per distro, Wine prefix, the compatibility-layer runtime, DLSS, the automatic prepare and the CLI.</p>
         </a>
         <a class="card" href="audit.html">
           <div class="card-title">Audit</div>
